@@ -48,7 +48,6 @@
     gap: 12px;
   }
 
-  /* ---- Roulette Canvas Area ---- */
   .roulette-wrapper {
     position: relative;
     width: min(88vw, 420px);
@@ -85,7 +84,7 @@
     box-shadow: 0 0 20px rgba(233,69,96,0.3), inset 0 0 15px rgba(233,69,96,0.15);
     text-shadow: 0 0 10px rgba(233,69,96,0.5);
   }
-  .center-btn:hover { 
+  .center-btn:hover {
     background: radial-gradient(circle, #3a2a5a 0%, #2a1a3e 100%);
     box-shadow: 0 0 30px rgba(233,69,96,0.5), inset 0 0 20px rgba(233,69,96,0.25);
     transform: translate(-50%, -50%) scale(1.05);
@@ -93,7 +92,6 @@
   .center-btn:active { transform: translate(-50%, -50%) scale(0.96); }
   .center-btn.spinning { pointer-events: none; opacity: 0.6; }
 
-  /* ---- Result Display ---- */
   .result-bar {
     width: 100%;
     min-height: 48px;
@@ -119,7 +117,6 @@
     50% { transform: scale(1.03); }
   }
 
-  /* ---- Settings Panel ---- */
   .settings-panel {
     width: 100%;
     background: var(--panel);
@@ -170,10 +167,7 @@
     font-size: 1rem;
   }
 
-  .btn-row {
-    display: flex;
-    gap: 6px;
-  }
+  .btn-row { display: flex; gap: 6px; }
 
   .small-btn {
     padding: 5px 12px;
@@ -232,7 +226,6 @@
   }
   .item-input-row input:focus { border-color: #a855f7; }
 
-  /* ---- Pointer (top marker) ---- */
   .pointer {
     position: absolute;
     top: -2px;
@@ -282,125 +275,131 @@
 </div>
 
 <script>
-// ===== COLOR PALETTE (matching the uploaded image) =====
-const PALETTE = [
-  '#f7d94e', // yellow
-  '#f5a623', // orange
-  '#f57723', // dark orange
-  '#e94560', // red
-  '#d32f6b', // dark red/magenta
-  '#a855f7', // purple
-  '#7c3aed', // deep purple
-  '#3b82f6', // blue
-  '#2563eb', // dark blue
-  '#0ea5e9', // sky blue
-  '#06b6d4', // cyan
-  '#14b8a6', // teal
-  '#22c55e', // green
-  '#65d639', // light green
-  '#a3e635', // lime
+/* ===== COLOR PALETTE ===== */
+var PALETTE = [
+  '#f7d94e', '#f5a623', '#f57723', '#e94560', '#d32f6b',
+  '#a855f7', '#7c3aed', '#3b82f6', '#2563eb', '#0ea5e9',
+  '#06b6d4', '#14b8a6', '#22c55e', '#65d639', '#a3e635'
 ];
 
-// ===== STATE =====
-let itemCount = 6;
-let items = [];
-let spinning = false;
-let currentHighlight = -1;
-let winnerIndex = -1;
+/* ===== STATE ===== */
+var itemCount = 6;
+var items = [];
+var spinning = false;
+var currentHighlight = -1;
+var winnerIndex = -1;
 
-// ===== AUDIO (Web Audio API) =====
-let audioCtx = null;
+/* ===== AUDIO ===== */
+var audioCtx = null;
+
 function ensureAudio() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) {}
 }
 
-function playTick(freq = 880, dur = 0.06) {
-  ensureAudio();
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-  gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-  osc.connect(gain).connect(audioCtx.destination);
-  osc.start(); osc.stop(audioCtx.currentTime + dur);
+function playTick(freq, dur) {
+  try {
+    ensureAudio();
+    if (!audioCtx) return;
+    var osc = audioCtx.createOscillator();
+    var g = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq || 880, audioCtx.currentTime);
+    g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (dur || 0.06));
+    osc.connect(g);
+    g.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + (dur || 0.06));
+  } catch (e) {}
 }
 
 function playWin() {
-  ensureAudio();
-  const notes = [523, 659, 784, 1047];
-  notes.forEach((f, i) => {
-    setTimeout(() => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(f, audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
-      osc.connect(gain).connect(audioCtx.destination);
-      osc.start(); osc.stop(audioCtx.currentTime + 0.25);
-    }, i * 120);
-  });
+  try {
+    ensureAudio();
+    if (!audioCtx) return;
+    var notes = [523, 659, 784, 1047];
+    for (var k = 0; k < notes.length; k++) {
+      (function(f, d) {
+        setTimeout(function() {
+          try {
+            var osc = audioCtx.createOscillator();
+            var g = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, audioCtx.currentTime);
+            g.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+            osc.connect(g);
+            g.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.25);
+          } catch (e) {}
+        }, d);
+      })(notes[k], k * 120);
+    }
+  } catch (e) {}
 }
 
-// ===== CANVAS =====
-const canvas = document.getElementById('rouletteCanvas');
-const ctx = canvas.getContext('2d');
-let dpr = window.devicePixelRatio || 1;
-let cw, ch, cx, cy, radius;
+/* ===== CANVAS ===== */
+var canvas = document.getElementById('rouletteCanvas');
+var ctx = canvas.getContext('2d');
+var dpr = 1, cw = 0, ch = 0, cx = 0, cy = 0, radius = 0;
 
 function resizeCanvas() {
-  const wrapper = canvas.parentElement;
-  const size = wrapper.clientWidth;
+  var wrapper = canvas.parentElement;
+  var size = wrapper.clientWidth;
   dpr = window.devicePixelRatio || 1;
   canvas.width = size * dpr;
   canvas.height = size * dpr;
   canvas.style.width = size + 'px';
   canvas.style.height = size + 'px';
-  cw = canvas.width; ch = canvas.height;
-  cx = cw / 2; cy = ch / 2;
+  cw = canvas.width;
+  ch = canvas.height;
+  cx = cw / 2;
+  cy = ch / 2;
   radius = cx * 0.92;
   drawWheel();
 }
 
-function getColor(i, total) {
+function getColor(i) {
   return PALETTE[i % PALETTE.length];
 }
 
 function drawWheel() {
   ctx.clearRect(0, 0, cw, ch);
-  const n = items.length;
+  var n = items.length;
   if (n === 0) return;
-  const sliceAngle = (Math.PI * 2) / n;
-  // The pointer is at the top (12 o'clock = -PI/2).
-  // Slice 0 is centered at the top.
-  const offset = -Math.PI / 2 - sliceAngle / 2;
 
-  for (let i = 0; i < n; i++) {
-    const startA = offset + i * sliceAngle;
-    const endA = startA + sliceAngle;
-    const color = getColor(i, n);
-    const isHighlight = (i === currentHighlight);
-    const isWinner = (i === winnerIndex && !spinning);
+  var sliceAngle = (Math.PI * 2) / n;
+  var offset = -Math.PI / 2 - sliceAngle / 2;
 
-    // Slice
+  var i, startA, endA, color, isHL, isWin, midA, labelR, lx, ly, textRot;
+  var maxFS, fontSize, label, displayLabel, maxW;
+
+  for (i = 0; i < n; i++) {
+    startA = offset + i * sliceAngle;
+    endA = startA + sliceAngle;
+    color = getColor(i);
+    isHL = (i === currentHighlight);
+    isWin = (i === winnerIndex && !spinning);
+
+    /* --- Slice --- */
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.arc(cx, cy, radius, startA, endA);
     ctx.closePath();
 
-    if (isHighlight || isWinner) {
-      // Bright highlighted slice: draw base color then lighten overlay
+    if (isHL || isWin) {
       ctx.fillStyle = color;
       ctx.fill();
-      // Light overlay for brightness
-      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
       ctx.fill();
-      // Outer glow
+      /* glow border */
       ctx.save();
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 35 * dpr;
+      ctx.shadowColor = '#fff';
+      ctx.shadowBlur = 25 * dpr;
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 4 * dpr;
       ctx.stroke();
@@ -410,140 +409,135 @@ function drawWheel() {
       ctx.fill();
     }
 
-    // Border
-    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    /* thin border */
+    ctx.save();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
     ctx.lineWidth = 2 * dpr;
     ctx.stroke();
+    ctx.restore();
 
-    // Label
-    const midA = startA + sliceAngle / 2;
-    const labelR = radius * 0.62;
-    const lx = cx + Math.cos(midA) * labelR;
-    const ly = cy + Math.sin(midA) * labelR;
+    /* --- Label --- */
+    midA = startA + sliceAngle / 2;
+    labelR = radius * 0.62;
+    lx = cx + Math.cos(midA) * labelR;
+    ly = cy + Math.sin(midA) * labelR;
 
     ctx.save();
     ctx.translate(lx, ly);
-    // Rotate text to be readable
-    let textRot = midA + Math.PI / 2;
-    // Flip if on bottom half so text isn't upside-down
-    if (midA > 0 && midA < Math.PI) {
-      textRot += Math.PI;
-    }
+    textRot = midA + Math.PI / 2;
+    if (midA > 0 && midA < Math.PI) textRot += Math.PI;
     ctx.rotate(textRot);
 
-    const maxFontSize = Math.min(radius * 0.16, sliceAngle * radius * 0.28);
-    const fontSize = Math.max(10 * dpr, Math.min(maxFontSize, 22 * dpr));
-    ctx.font = `700 ${fontSize}px 'Fredoka', 'Noto Sans JP', sans-serif`;
+    maxFS = Math.min(radius * 0.16, sliceAngle * radius * 0.28);
+    fontSize = Math.max(10 * dpr, Math.min(maxFS, 22 * dpr));
+    ctx.font = '700 ' + fontSize + 'px Fredoka, Noto Sans JP, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    const label = items[i].name || `${i + 1}`;
-
-    if (isHighlight || isWinner) {
-      ctx.fillStyle = '#fff';
-      ctx.strokeStyle = 'rgba(0,0,0,0.6)';
-      ctx.lineWidth = 3 * dpr;
-      ctx.strokeText(displayLabel, 0, 0);
-      ctx.shadowColor = '#fff';
-      ctx.shadowBlur = 12 * dpr;
-    } else {
-      ctx.fillStyle = '#fff';
-      ctx.shadowColor = 'rgba(0,0,0,0.5)';
-      ctx.shadowBlur = 4 * dpr;
-    }
-
-    // Truncate long text
-    let displayLabel = label;
-    const maxW = sliceAngle * radius * 0.5;
+    label = items[i].name || String(i + 1);
+    displayLabel = label;
+    maxW = sliceAngle * radius * 0.5;
     while (ctx.measureText(displayLabel).width > maxW && displayLabel.length > 1) {
       displayLabel = displayLabel.slice(0, -1);
     }
-    if (displayLabel !== label) displayLabel += '…';
+    if (displayLabel !== label) displayLabel += '\u2026';
 
+    /* text with outline for readability */
+    ctx.shadowBlur = 0;
+    if (isHL || isWin) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+      ctx.lineWidth = 3.5 * dpr;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(displayLabel, 0, 0);
+      ctx.fillStyle = '#fff';
+      ctx.shadowColor = '#fff';
+      ctx.shadowBlur = 8 * dpr;
+    } else {
+      ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+      ctx.lineWidth = 2.5 * dpr;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(displayLabel, 0, 0);
+      ctx.fillStyle = '#fff';
+      ctx.shadowColor = 'rgba(0,0,0,0.5)';
+      ctx.shadowBlur = 3 * dpr;
+    }
     ctx.fillText(displayLabel, 0, 0);
     ctx.shadowBlur = 0;
     ctx.restore();
   }
 
-  // Center circle (background for button)
-  const innerR = radius * 0.18;
+  /* center circle */
+  var innerR = radius * 0.18;
   ctx.beginPath();
   ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
-  ctx.fillStyle = var_bg();
+  ctx.fillStyle = '#1a1a2e';
   ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.15)';
   ctx.lineWidth = 2 * dpr;
   ctx.stroke();
 
-  // Outer ring
+  /* outer ring */
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
   ctx.lineWidth = 4 * dpr;
   ctx.stroke();
 }
 
-function var_bg() { return '#1a1a2e'; }
-
-// ===== ITEMS MANAGEMENT =====
+/* ===== ITEMS MANAGEMENT ===== */
 function initItems() {
   items = [];
-  for (let i = 0; i < itemCount; i++) {
-    items.push({ name: `${i + 1}` });
+  for (var i = 0; i < itemCount; i++) {
+    items.push({ name: String(i + 1) });
   }
 }
 
 function changeCount(delta) {
   if (spinning) return;
-  const newCount = itemCount + delta;
-  if (newCount < 2 || newCount > 30) return;
-  itemCount = newCount;
+  var nc = itemCount + delta;
+  if (nc < 2 || nc > 30) return;
+  itemCount = nc;
   document.getElementById('countDisplay').textContent = itemCount;
-
-  // Adjust items array
-  while (items.length < itemCount) {
-    items.push({ name: `${items.length + 1}` });
-  }
-  while (items.length > itemCount) {
-    items.pop();
-  }
+  while (items.length < itemCount) items.push({ name: String(items.length + 1) });
+  while (items.length > itemCount) items.pop();
   currentHighlight = -1;
   winnerIndex = -1;
   renderItemInputs();
   drawWheel();
-  document.getElementById('resultBar').textContent = '項目を設定してスピン！';
-  document.getElementById('resultBar').classList.remove('winner');
+  updateResultBar('項目を設定してスピン！', false);
 }
 
 function renderItemInputs() {
-  const grid = document.getElementById('itemsGrid');
+  var grid = document.getElementById('itemsGrid');
   grid.innerHTML = '';
-  items.forEach((item, i) => {
-    const row = document.createElement('div');
+  for (var i = 0; i < items.length; i++) {
+    var row = document.createElement('div');
     row.className = 'item-input-row';
 
-    const num = document.createElement('span');
+    var num = document.createElement('span');
     num.className = 'item-num';
     num.textContent = i + 1;
 
-    const colorDot = document.createElement('span');
-    colorDot.style.cssText = `width:10px;height:10px;border-radius:50%;background:${getColor(i, items.length)};flex-shrink:0;`;
+    var dot = document.createElement('span');
+    dot.style.cssText = 'width:10px;height:10px;border-radius:50%;flex-shrink:0;background:' + getColor(i);
 
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.value = item.name;
-    input.maxLength = 20;
-    input.setAttribute('data-index', i);
-    input.addEventListener('input', (e) => {
-      items[e.target.dataset.index].name = e.target.value;
+    var inp = document.createElement('input');
+    inp.type = 'text';
+    inp.value = items[i].name;
+    inp.maxLength = 20;
+    inp.setAttribute('data-index', String(i));
+    inp.addEventListener('input', function(e) {
+      var idx = parseInt(e.target.getAttribute('data-index'), 10);
+      items[idx].name = e.target.value;
       drawWheel();
     });
 
     row.appendChild(num);
-    row.appendChild(colorDot);
-    row.appendChild(input);
+    row.appendChild(dot);
+    row.appendChild(inp);
     grid.appendChild(row);
-  });
+  }
 }
 
 function resetAll() {
@@ -555,89 +549,80 @@ function resetAll() {
   winnerIndex = -1;
   renderItemInputs();
   drawWheel();
-  document.getElementById('resultBar').textContent = '項目を設定してスピン！';
-  document.getElementById('resultBar').classList.remove('winner');
-  document.getElementById('resultBar').style.borderColor = '';
-  document.getElementById('resultBar').style.boxShadow = '';
+  updateResultBar('項目を設定してスピン！', false);
 }
 
-// ===== SPIN LOGIC =====
+function updateResultBar(text, isWinner, color) {
+  var bar = document.getElementById('resultBar');
+  bar.textContent = text;
+  if (isWinner) {
+    bar.classList.add('winner');
+    bar.style.borderColor = color || '#f7d94e';
+    bar.style.boxShadow = '0 0 20px ' + (color || '#f7d94e') + '66';
+  } else {
+    bar.classList.remove('winner');
+    bar.style.borderColor = '';
+    bar.style.boxShadow = '';
+  }
+}
+
+/* ===== SPIN LOGIC ===== */
 function startSpin() {
   if (spinning) return;
   ensureAudio();
   spinning = true;
   winnerIndex = -1;
   document.getElementById('spinBtn').classList.add('spinning');
-  document.getElementById('resultBar').textContent = '回転中...';
-  document.getElementById('resultBar').classList.remove('winner');
+  updateResultBar('回転中...', false);
 
-  const n = items.length;
-  // Much longer spin: 6-9 full rounds + random offset
-  const totalSteps = n * (6 + Math.floor(Math.random() * 4)) + Math.floor(Math.random() * n);
-  let step = 0;
-  let baseInterval = 45; // ms at fastest
+  var n = items.length;
+  var totalSteps = n * (7 + Math.floor(Math.random() * 4)) + Math.floor(Math.random() * n);
+  var step = 0;
+  var baseInterval = 42;
 
   function tick() {
     currentHighlight = step % n;
     drawWheel();
-
-    // Sound - vary pitch slightly based on position
-    const freq = 600 + (currentHighlight % 4) * 100;
-    playTick(freq, 0.05);
+    playTick(600 + (currentHighlight % 4) * 100, 0.05);
 
     step++;
     if (step >= totalSteps) {
-      // Done - enter blink phase
       blinkResult(currentHighlight);
       return;
     }
 
-    // Three phases: fast cruise → gradual slowdown → dramatic crawl
-    const progress = step / totalSteps;
-    let interval;
+    var progress = step / totalSteps;
+    var interval;
     if (progress < 0.55) {
-      // Fast constant speed for over half the duration
       interval = baseInterval;
-    } else if (progress < 0.82) {
-      // Gradual slowdown
-      const t = (progress - 0.55) / 0.27; // 0..1
-      interval = baseInterval + t * t * 200;
+    } else if (progress < 0.80) {
+      var t1 = (progress - 0.55) / 0.25;
+      interval = baseInterval + t1 * t1 * 180;
     } else {
-      // Dramatic final crawl - gets very slow
-      const t = (progress - 0.82) / 0.18; // 0..1
-      interval = baseInterval + 200 + t * t * t * 600;
+      var t2 = (progress - 0.80) / 0.20;
+      interval = baseInterval + 180 + t2 * t2 * t2 * 700;
     }
-
     setTimeout(tick, interval);
   }
-
   tick();
 }
 
 function blinkResult(index) {
-  let blinkCount = 0;
-  const totalBlinks = 10;
+  var blinkCount = 0;
+  var totalBlinks = 10;
 
   function blink() {
     if (blinkCount >= totalBlinks) {
-      // Final state: highlighted
       currentHighlight = index;
       winnerIndex = index;
       spinning = false;
       drawWheel();
       document.getElementById('spinBtn').classList.remove('spinning');
-
-      const name = items[index].name || `${index + 1}`;
-      const resultBar = document.getElementById('resultBar');
-      resultBar.textContent = `🎉 ${name} 🎉`;
-      resultBar.classList.add('winner');
-      resultBar.style.borderColor = getColor(index, items.length);
-      resultBar.style.boxShadow = `0 0 20px ${getColor(index, items.length)}66`;
-
+      var name = items[index].name || String(index + 1);
+      updateResultBar('🎉 ' + name + ' 🎉', true, getColor(index));
       playWin();
       return;
     }
-
     if (blinkCount % 2 === 0) {
       currentHighlight = index;
       playTick(1200, 0.04);
@@ -648,11 +633,10 @@ function blinkResult(index) {
     blinkCount++;
     setTimeout(blink, 200);
   }
-
   blink();
 }
 
-// ===== INIT =====
+/* ===== INIT ===== */
 initItems();
 renderItemInputs();
 resizeCanvas();
