@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Roulette</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Noto+Sans+JP:wght@400;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #1a1a2e;
+    --panel: #16213e;
+    --panel-border: #0f3460;
+    --text: #eee;
+    --accent: #e94560;
+  }
+
+  body {
+    font-family: 'Fredoka', 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+    padding: 12px;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 8px 0 4px;
+    letter-spacing: 0.02em;
+    background: linear-gradient(135deg, #f7d94e, #e94560, #a855f7, #3b82f6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .main-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 520px;
+    gap: 12px;
+  }
+
+  /* ---- Roulette Canvas Area ---- */
+  .roulette-wrapper {
+    position: relative;
+    width: min(88vw, 420px);
+    height: min(88vw, 420px);
+  }
+
+  canvas#rouletteCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .center-btn {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 28%;
+    height: 28%;
+    border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.3);
+    background: radial-gradient(circle, #2a2a4a 0%, #1a1a2e 100%);
+    color: #fff;
+    font-family: 'Fredoka', 'Noto Sans JP', sans-serif;
+    font-size: clamp(0.65rem, 2.5vw, 0.95rem);
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.2;
+    transition: all 0.2s;
+    z-index: 10;
+    box-shadow: 0 0 20px rgba(233,69,96,0.3), inset 0 0 15px rgba(233,69,96,0.15);
+    text-shadow: 0 0 10px rgba(233,69,96,0.5);
+  }
+  .center-btn:hover { 
+    background: radial-gradient(circle, #3a2a5a 0%, #2a1a3e 100%);
+    box-shadow: 0 0 30px rgba(233,69,96,0.5), inset 0 0 20px rgba(233,69,96,0.25);
+    transform: translate(-50%, -50%) scale(1.05);
+  }
+  .center-btn:active { transform: translate(-50%, -50%) scale(0.96); }
+  .center-btn.spinning { pointer-events: none; opacity: 0.6; }
+
+  /* ---- Result Display ---- */
+  .result-bar {
+    width: 100%;
+    min-height: 48px;
+    background: var(--panel);
+    border: 2px solid var(--panel-border);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    font-weight: 700;
+    padding: 8px 16px;
+    text-align: center;
+    transition: all 0.3s;
+  }
+  .result-bar.winner {
+    border-color: #f7d94e;
+    box-shadow: 0 0 20px rgba(247,217,78,0.4);
+    animation: resultPulse 0.6s ease-in-out 3;
+  }
+  @keyframes resultPulse {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+  }
+
+  /* ---- Settings Panel ---- */
+  .settings-panel {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 14px;
+  }
+
+  .settings-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .settings-header label {
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  .count-control {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .count-control button {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--panel-border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+  }
+  .count-control button:hover { background: #2a2a4a; }
+  .count-control span {
+    min-width: 32px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 1rem;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  .small-btn {
+    padding: 5px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--panel-border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .small-btn:hover { background: #2a2a4a; }
+  .small-btn.danger { border-color: #e94560; color: #e94560; }
+  .small-btn.danger:hover { background: rgba(233,69,96,0.15); }
+
+  .items-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    max-height: 260px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .items-grid::-webkit-scrollbar { width: 4px; }
+  .items-grid::-webkit-scrollbar-thumb { background: #444; border-radius: 4px; }
+
+  .item-input-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .item-num {
+    font-size: 0.72rem;
+    font-weight: 700;
+    min-width: 20px;
+    text-align: right;
+    opacity: 0.5;
+  }
+
+  .item-input-row input {
+    flex: 1;
+    min-width: 0;
+    padding: 5px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--panel-border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .item-input-row input:focus { border-color: #a855f7; }
+
+  /* ---- Pointer (top marker) ---- */
+  .pointer {
+    position: absolute;
+    top: -2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 14px solid transparent;
+    border-right: 14px solid transparent;
+    border-top: 22px solid #e94560;
+    z-index: 20;
+    filter: drop-shadow(0 2px 6px rgba(233,69,96,0.6));
+  }
+
+  @media (max-width: 480px) {
+    .items-grid { grid-template-columns: 1fr; }
+    .roulette-wrapper { width: 88vw; height: 88vw; }
+  }
+</style>
+</head>
+<body>
+
+<h1>🎰 Roulette</h1>
+
+<div class="main-container">
+  <div class="roulette-wrapper">
+    <div class="pointer"></div>
+    <canvas id="rouletteCanvas"></canvas>
+    <button class="center-btn" id="spinBtn" onclick="startSpin()">Spin!</button>
+  </div>
+
+  <div class="result-bar" id="resultBar">項目を設定してスピン！</div>
+
+  <div class="settings-panel">
+    <div class="settings-header">
+      <label>項目数</label>
+      <div class="count-control">
+        <button onclick="changeCount(-1)">−</button>
+        <span id="countDisplay">6</span>
+        <button onclick="changeCount(1)">+</button>
+      </div>
+      <div class="btn-row">
+        <button class="small-btn danger" onclick="resetAll()">リセット</button>
+      </div>
+    </div>
+    <div class="items-grid" id="itemsGrid"></div>
+  </div>
+</div>
+
+<script>
+// ===== COLOR PALETTE (matching the uploaded image) =====
+const PALETTE = [
+  '#f7d94e', // yellow
+  '#f5a623', // orange
+  '#f57723', // dark orange
+  '#e94560', // red
+  '#d32f6b', // dark red/magenta
+  '#a855f7', // purple
+  '#7c3aed', // deep purple
+  '#3b82f6', // blue
+  '#2563eb', // dark blue
+  '#0ea5e9', // sky blue
+  '#06b6d4', // cyan
+  '#14b8a6', // teal
+  '#22c55e', // green
+  '#65d639', // light green
+  '#a3e635', // lime
+];
+
+// ===== STATE =====
+let itemCount = 6;
+let items = [];
+let spinning = false;
+let currentHighlight = -1;
+let winnerIndex = -1;
+
+// ===== AUDIO (Web Audio API) =====
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playTick(freq = 880, dur = 0.06) {
+  ensureAudio();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + dur);
+}
+
+function playWin() {
+  ensureAudio();
+  const notes = [523, 659, 784, 1047];
+  notes.forEach((f, i) => {
+    setTimeout(() => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + 0.25);
+    }, i * 120);
+  });
+}
+
+// ===== CANVAS =====
+const canvas = document.getElementById('rouletteCanvas');
+const ctx = canvas.getContext('2d');
+let dpr = window.devicePixelRatio || 1;
+let cw, ch, cx, cy, radius;
+
+function resizeCanvas() {
+  const wrapper = canvas.parentElement;
+  const size = wrapper.clientWidth;
+  dpr = window.devicePixelRatio || 1;
+  canvas.width = size * dpr;
+  canvas.height = size * dpr;
+  canvas.style.width = size + 'px';
+  canvas.style.height = size + 'px';
+  cw = canvas.width; ch = canvas.height;
+  cx = cw / 2; cy = ch / 2;
+  radius = cx * 0.92;
+  drawWheel();
+}
+
+function getColor(i, total) {
+  return PALETTE[i % PALETTE.length];
+}
+
+function drawWheel() {
+  ctx.clearRect(0, 0, cw, ch);
+  const n = items.length;
+  if (n === 0) return;
+  const sliceAngle = (Math.PI * 2) / n;
+  // The pointer is at the top (12 o'clock = -PI/2).
+  // Slice 0 is centered at the top.
+  const offset = -Math.PI / 2 - sliceAngle / 2;
+
+  for (let i = 0; i < n; i++) {
+    const startA = offset + i * sliceAngle;
+    const endA = startA + sliceAngle;
+    const color = getColor(i, n);
+    const isHighlight = (i === currentHighlight);
+    const isWinner = (i === winnerIndex && !spinning);
+
+    // Slice
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, radius, startA, endA);
+    ctx.closePath();
+
+    if (isHighlight || isWinner) {
+      // Bright highlighted slice: draw base color then lighten overlay
+      ctx.fillStyle = color;
+      ctx.fill();
+      // Light overlay for brightness
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.fill();
+      // Outer glow
+      ctx.save();
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 35 * dpr;
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 4 * dpr;
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+
+    // Border
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    ctx.lineWidth = 2 * dpr;
+    ctx.stroke();
+
+    // Label
+    const midA = startA + sliceAngle / 2;
+    const labelR = radius * 0.62;
+    const lx = cx + Math.cos(midA) * labelR;
+    const ly = cy + Math.sin(midA) * labelR;
+
+    ctx.save();
+    ctx.translate(lx, ly);
+    // Rotate text to be readable
+    let textRot = midA + Math.PI / 2;
+    // Flip if on bottom half so text isn't upside-down
+    if (midA > 0 && midA < Math.PI) {
+      textRot += Math.PI;
+    }
+    ctx.rotate(textRot);
+
+    const maxFontSize = Math.min(radius * 0.16, sliceAngle * radius * 0.28);
+    const fontSize = Math.max(10 * dpr, Math.min(maxFontSize, 22 * dpr));
+    ctx.font = `700 ${fontSize}px 'Fredoka', 'Noto Sans JP', sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const label = items[i].name || `${i + 1}`;
+
+    if (isHighlight || isWinner) {
+      ctx.fillStyle = '#fff';
+      ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+      ctx.lineWidth = 3 * dpr;
+      ctx.strokeText(displayLabel, 0, 0);
+      ctx.shadowColor = '#fff';
+      ctx.shadowBlur = 12 * dpr;
+    } else {
+      ctx.fillStyle = '#fff';
+      ctx.shadowColor = 'rgba(0,0,0,0.5)';
+      ctx.shadowBlur = 4 * dpr;
+    }
+
+    // Truncate long text
+    let displayLabel = label;
+    const maxW = sliceAngle * radius * 0.5;
+    while (ctx.measureText(displayLabel).width > maxW && displayLabel.length > 1) {
+      displayLabel = displayLabel.slice(0, -1);
+    }
+    if (displayLabel !== label) displayLabel += '…';
+
+    ctx.fillText(displayLabel, 0, 0);
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+
+  // Center circle (background for button)
+  const innerR = radius * 0.18;
+  ctx.beginPath();
+  ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+  ctx.fillStyle = var_bg();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  ctx.lineWidth = 2 * dpr;
+  ctx.stroke();
+
+  // Outer ring
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+  ctx.lineWidth = 4 * dpr;
+  ctx.stroke();
+}
+
+function var_bg() { return '#1a1a2e'; }
+
+// ===== ITEMS MANAGEMENT =====
+function initItems() {
+  items = [];
+  for (let i = 0; i < itemCount; i++) {
+    items.push({ name: `${i + 1}` });
+  }
+}
+
+function changeCount(delta) {
+  if (spinning) return;
+  const newCount = itemCount + delta;
+  if (newCount < 2 || newCount > 30) return;
+  itemCount = newCount;
+  document.getElementById('countDisplay').textContent = itemCount;
+
+  // Adjust items array
+  while (items.length < itemCount) {
+    items.push({ name: `${items.length + 1}` });
+  }
+  while (items.length > itemCount) {
+    items.pop();
+  }
+  currentHighlight = -1;
+  winnerIndex = -1;
+  renderItemInputs();
+  drawWheel();
+  document.getElementById('resultBar').textContent = '項目を設定してスピン！';
+  document.getElementById('resultBar').classList.remove('winner');
+}
+
+function renderItemInputs() {
+  const grid = document.getElementById('itemsGrid');
+  grid.innerHTML = '';
+  items.forEach((item, i) => {
+    const row = document.createElement('div');
+    row.className = 'item-input-row';
+
+    const num = document.createElement('span');
+    num.className = 'item-num';
+    num.textContent = i + 1;
+
+    const colorDot = document.createElement('span');
+    colorDot.style.cssText = `width:10px;height:10px;border-radius:50%;background:${getColor(i, items.length)};flex-shrink:0;`;
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = item.name;
+    input.maxLength = 20;
+    input.setAttribute('data-index', i);
+    input.addEventListener('input', (e) => {
+      items[e.target.dataset.index].name = e.target.value;
+      drawWheel();
+    });
+
+    row.appendChild(num);
+    row.appendChild(colorDot);
+    row.appendChild(input);
+    grid.appendChild(row);
+  });
+}
+
+function resetAll() {
+  if (spinning) return;
+  itemCount = 6;
+  document.getElementById('countDisplay').textContent = itemCount;
+  initItems();
+  currentHighlight = -1;
+  winnerIndex = -1;
+  renderItemInputs();
+  drawWheel();
+  document.getElementById('resultBar').textContent = '項目を設定してスピン！';
+  document.getElementById('resultBar').classList.remove('winner');
+  document.getElementById('resultBar').style.borderColor = '';
+  document.getElementById('resultBar').style.boxShadow = '';
+}
+
+// ===== SPIN LOGIC =====
+function startSpin() {
+  if (spinning) return;
+  ensureAudio();
+  spinning = true;
+  winnerIndex = -1;
+  document.getElementById('spinBtn').classList.add('spinning');
+  document.getElementById('resultBar').textContent = '回転中...';
+  document.getElementById('resultBar').classList.remove('winner');
+
+  const n = items.length;
+  // Much longer spin: 6-9 full rounds + random offset
+  const totalSteps = n * (6 + Math.floor(Math.random() * 4)) + Math.floor(Math.random() * n);
+  let step = 0;
+  let baseInterval = 45; // ms at fastest
+
+  function tick() {
+    currentHighlight = step % n;
+    drawWheel();
+
+    // Sound - vary pitch slightly based on position
+    const freq = 600 + (currentHighlight % 4) * 100;
+    playTick(freq, 0.05);
+
+    step++;
+    if (step >= totalSteps) {
+      // Done - enter blink phase
+      blinkResult(currentHighlight);
+      return;
+    }
+
+    // Three phases: fast cruise → gradual slowdown → dramatic crawl
+    const progress = step / totalSteps;
+    let interval;
+    if (progress < 0.55) {
+      // Fast constant speed for over half the duration
+      interval = baseInterval;
+    } else if (progress < 0.82) {
+      // Gradual slowdown
+      const t = (progress - 0.55) / 0.27; // 0..1
+      interval = baseInterval + t * t * 200;
+    } else {
+      // Dramatic final crawl - gets very slow
+      const t = (progress - 0.82) / 0.18; // 0..1
+      interval = baseInterval + 200 + t * t * t * 600;
+    }
+
+    setTimeout(tick, interval);
+  }
+
+  tick();
+}
+
+function blinkResult(index) {
+  let blinkCount = 0;
+  const totalBlinks = 10;
+
+  function blink() {
+    if (blinkCount >= totalBlinks) {
+      // Final state: highlighted
+      currentHighlight = index;
+      winnerIndex = index;
+      spinning = false;
+      drawWheel();
+      document.getElementById('spinBtn').classList.remove('spinning');
+
+      const name = items[index].name || `${index + 1}`;
+      const resultBar = document.getElementById('resultBar');
+      resultBar.textContent = `🎉 ${name} 🎉`;
+      resultBar.classList.add('winner');
+      resultBar.style.borderColor = getColor(index, items.length);
+      resultBar.style.boxShadow = `0 0 20px ${getColor(index, items.length)}66`;
+
+      playWin();
+      return;
+    }
+
+    if (blinkCount % 2 === 0) {
+      currentHighlight = index;
+      playTick(1200, 0.04);
+    } else {
+      currentHighlight = -1;
+    }
+    drawWheel();
+    blinkCount++;
+    setTimeout(blink, 200);
+  }
+
+  blink();
+}
+
+// ===== INIT =====
+initItems();
+renderItemInputs();
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+</script>
+</body>
+</html>
